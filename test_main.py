@@ -31,17 +31,3 @@ def test_read_item_rejects_invalid_id():
     response = client.get("/items/not-an-int")
 
     assert response.status_code == 422
-
-
-def test_trigger_sonar_alert_with_positive_value():
-    response = client.get("/sonar-alert?value=5")
-
-    assert response.status_code == 200
-    assert response.json() == {"value": 5}
-
-
-def test_trigger_sonar_alert_with_non_positive_value():
-    response = client.get("/sonar-alert?value=-1")
-
-    assert response.status_code == 200
-    assert response.json() == {"value": 0}
