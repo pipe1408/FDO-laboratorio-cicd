@@ -17,6 +17,14 @@ jobs:
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
         with:
           version: 0.11.30
+      - name: Setup Snyk
+        uses: snyk/actions/setup@aa6e70d07856828c0902d53c649eb82dea5e04be
+      - name: Export SBOM for dependency analysis # https://snyk.io/es/blog/snyk-uv-partnership/
+        run: uv export --no-dev --format cyclonedx1.5 > sbom.json
+      - name: Run Snyk to check for vulnerabilities
+        run: snyk sbom test --file=sbom.json --severity-threshold=critical
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
       - name: Install dependencies
         run: uv sync --no-build --frozen
       - name: Generate test report
