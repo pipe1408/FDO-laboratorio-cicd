@@ -1,6 +1,10 @@
 pipeline {
     agent any
 
+    triggers {
+        pollSCM('* * * * *')
+    }
+
     environment {
         IMAGE_NAME = 'pipeba1408/fdo-laboratorio-cicd'
     }
@@ -40,6 +44,16 @@ pipeline {
                         docker push ${IMAGE_NAME}:latest
                     '''
                 }
+            }
+        }
+
+        stage('5. Deploy to Kubernetes') {
+            steps {
+                sh '''
+                    kubectl apply -f k8s/
+                    kubectl set image deployment/fdo-app fdo-app=${IMAGE_NAME}:${IMAGE_TAG} -n laboratorio-cicd-app
+                    kubectl rollout status deployment/fdo-app -n laboratorio-cicd-app --timeout=60s
+                '''
             }
         }
     }
