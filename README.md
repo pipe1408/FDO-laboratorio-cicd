@@ -2,59 +2,81 @@
 
 # Laboratorio Técnico CI/CD — Fundamentos de DevOps
 
-Implementación de la primera fase de automatización CI/CD para un microservicio REST desarrollado en **Python 3.11** y **FastAPI**, gestionado con **uv**, validado mediante pruebas unitarias y análisis estático en **SonarQube Cloud** desde **GitHub Actions**, y preparado para empaquetado y entrega continua mediante un pipeline declarativo en **Jenkins**.
+# FDO - Laboratorio CI/CD, Seguridad y Observabilidad en Kubernetes
 
-- **Repositorio:** https://github.com/pipe1408/FDO-laboratorio-cicd
-- **Dashboard SonarQube Cloud:** https://sonarcloud.io/dashboard?id=pipe1408_fdo-laboratorio-ci-cd&branch=main
-- **Informe Técnico y Evidencias:** [docs/INFORME_TECNICO.md](docs/INFORME_TECNICO.md)
+Implementación de un pipeline completo de **Integración Continua (CI)**, **Entrega/Despliegue Continuo (CD)**, **DevSecOps** y **Observabilidad** para una API REST desarrollada en **FastAPI**, desplegada en **Kubernetes (`kind`)**.
 
----
-
-## Pipelines Implementados
-
-### 1. Integración Continua (`.github/workflows/ci.yml`)
-Se dispara automáticamente ante eventos `push` y `pull_request` hacia `main`:
-- **Checkout completo (`fetch-depth: 0`):** Obtiene el historial Git necesario para el análisis diferencial de código nuevo en SonarQube Cloud.
-- **Instalación determinística con `uv`:** Configura Python 3.11 e instala las dependencias exactas bloqueadas en `uv.lock` (`uv sync --no-build --frozen`).
-- **Pruebas unitarias y cobertura:** Ejecuta `pytest --cov --cov-report=xml` sobre `test_main.py` generando el reporte `coverage.xml`.
-- **Análisis estático SAST:** Ejecuta `SonarSource/sonarqube-scan-action` leyendo `sonar-project.properties` para evaluar `main.py`, reportar cobertura y detectar hallazgos de calidad.
-
-### 2. Entrega Continua (`Jenkinsfile`)
-Define declarativamente el ciclo de construcción, seguridad y distribución de contenedores:
-1. **Checkout:** Descarga la revisión exacta del repositorio (`checkout scm`) y captura el hash corto del commit (`git rev-parse --short HEAD`) como etiqueta de versión (`IMAGE_TAG`).
-2. **Build Docker Image:** Construye la imagen `pipe1408/fdo-laboratorio-cicd:<commit-sha>` y `:latest` a partir del `Dockerfile` (`python:3.11-slim` + `uv`).
-3. **Security Scan (Trivy):** Inspecciona la imagen generada en busca de vulnerabilidades `HIGH` y `CRITICAL` antes de publicarla.
-4. **Push Image to Registry:** Autentica de forma segura con `withCredentials` (`--password-stdin`) y publica ambas etiquetas en DockerHub.
-5. **Post / Cleanup:** Cierra sesión (`docker logout`), elimina las imágenes locales del agente y limpia el workspace (`cleanWs()`).
+* **Informe Técnico Completo:** [docs/INFORME_TECNICO.md](docs/INFORME_TECNICO.md)
 
 ---
 
-## Ejecución Local
+## Arquitectura del Proyecto
 
-### Requisitos previos
-- Python 3.11
-- [uv](https://docs.astral.sh/uv/)
+* **Aplicación:** API REST en Python 3.11 con FastAPI, pruebas unitarias con `pytest` y métricas Prometheus en `/metrics` (`prometheus-fastapi-instrumentator`).
+* **Integración Continua (CI):** GitHub Actions (`.github/workflows/ci.yml`) ejecutando `pytest`, **SonarQube Cloud** (SAST) y **Snyk** (SCA).
+* **Entrega Continua (CD):** Jenkins Declarative Pipeline (`Jenkinsfile`) con `pollSCM`, construcción de imagen Docker, escaneo de vulnerabilidades con **Trivy**, publicación en **DockerHub** (`pipe1408/fdo-laboratorio-cicd`) y despliegue automatizado en **Kubernetes (`kind`)**.
+* **Observabilidad:** **Prometheus** y **Grafana** (`kube-prometheus-stack`) recolectando métricas mediante `ServiceMonitor` y visualizadas en el dashboard [`grafana-dashboard.json`](grafana-dashboard.json).
 
-### Instalación, pruebas y ejecución de la API
+---
 
-```bash
-# Instalar dependencias exactas desde uv.lock
-uv sync --frozen
+## Estructura del Repositorio
 
-# Ejecutar pruebas unitarias con reporte de cobertura
-uv run --no-sync pytest --cov --cov-report=xml
-
-# Iniciar el servidor FastAPI
-uv run --no-sync uvicorn main:app --host 0.0.0.0 --port 8000
+```text
+├── .github/workflows/ci.yml   # Pipeline CI en GitHub Actions (Pytest, SonarQube, Snyk)
+├── docs/
+│   ├── INFORME_TECNICO.md     # Informe técnico, evidencias y análisis de seguridad
+│   ├── img/                   # Evidencias de análisis estático y CI
+│   └── img2/                  # Evidencias de CI/CD, seguridad y observabilidad
+├── k8s/
+│   ├── _namespace.yaml        # Namespace laboratorio-cicd-app
+│   ├── deployment.yaml        # Deployment FastAPI con probes de salud
+│   ├── service.yaml           # Service ClusterIP expuesto en puerto 80 -> 8000
+│   └── service-monitor.yaml   # ServiceMonitor para descubrimiento en Prometheus
+├── Dockerfile                 # Imagen de producción basada en Python 3.11 + uv
+├── Jenkinsfile                # Pipeline CD declarativo (Build, Trivy, Push, K8s Deploy)
+├── grafana-dashboard.json     # Modelo JSON del dashboard operativo en Grafana
+├── main.py                    # Código fuente de la API FastAPI
+├── test_main.py               # Pruebas unitarias con pytest
+├── pyproject.toml             # Definición del proyecto y dependencias
+└── sonar-project.properties   # Configuración de SonarQube Cloud
 ```
 
-Endpoints disponibles en `http://localhost:8000`:
-- `GET /health`: Verificación de estado del servicio.
-- `GET /docs`: Documentación interactiva OpenAPI.
+---
 
-### Construcción y ejecución con Docker
+## Ejecución Local y Pruebas
 
-```bash
-docker build -t pipe1408/fdo-laboratorio-cicd:local .
-docker run -p 8000:8000 pipe1408/fdo-laboratorio-cicd:local
-```
+1. **Instalar dependencias y ejecutar pruebas unitarias:**
+   ```bash
+   uv sync
+   uv run pytest
+   ```
+
+2. **Levantar la API localmente:**
+   ```bash
+   uv run uvicorn main:app --reload --port 8000
+   ```
+   Documentación interactiva disponible en `http://localhost:8000/docs` y métricas en `http://localhost:8000/metrics`.
+
+---
+
+## Despliegue y Monitoreo en Kubernetes (`kind`)
+
+1. **Aplicar manifiestos de la aplicación y monitoreo:**
+   ```bash
+   kubectl apply -f k8s/
+   kubectl get all -n laboratorio-cicd-app
+   ```
+
+2. **Acceder a la API desplegada en el clúster:**
+   ```bash
+   kubectl port-forward svc/fdo-app-service -n laboratorio-cicd-app 8000:80
+   ```
+
+3. **Acceder a Prometheus y Grafana (`laboratorio-cicd-monitoreo`):**
+   ```bash
+   # Prometheus (http://localhost:9090/targets)
+   kubectl port-forward svc/monitoreo-kube-prometheus-prometheus -n laboratorio-cicd-monitoreo 9090:9090
+
+   # Grafana (http://localhost:3000 - importar grafana-dashboard.json)
+   kubectl port-forward svc/monitoreo-grafana -n laboratorio-cicd-monitoreo 3000:80
+   ```
