@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        IMAGE_NAME = 'pipe1408/fdo-laboratorio-cicd'
+        IMAGE_NAME = 'pipeba1408/fdo-laboratorio-cicd'
     }
 
     stages {
