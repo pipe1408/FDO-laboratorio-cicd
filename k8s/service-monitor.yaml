@@ -1,0 +1,15 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: fdo-app-monitor
+  namespace: laboratorio-cicd-app
+  labels:
+    release: monitoreo
+spec:
+  selector:
+    matchLabels:
+      app: fdo-app
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
