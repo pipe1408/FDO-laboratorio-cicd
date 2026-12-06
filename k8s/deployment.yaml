@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fdo-app
+  namespace: laboratorio-cicd-app
+  labels:
+    app: fdo-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fdo-app
+  template:
+    metadata:
+      labels:
+        app: fdo-app
+    spec:
+      containers:
+        - name: fdo-app
+          image: pipeba1408/fdo-laboratorio-cicd:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8000
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "250m"
+              memory: "256Mi"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 3
+            periodSeconds: 5
